@@ -1,0 +1,3 @@
+# Default Sponsor button for every MakineCeviri repository.
+# /destek redirects to the current donation page, so a platform change needs no edit here.
+custom: ["https://makineceviri.org/destek"]

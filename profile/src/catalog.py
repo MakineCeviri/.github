@@ -47,9 +47,12 @@ def members():
 
 
 def launcher_version():
-    """The newest public release of the Launcher, e.g. '0.3.0 Beta'."""
+    """The newest public release of the Launcher, e.g. '0.3.0 Beta'; None when it cannot be read."""
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    tag = _get("https://api.github.com/repos/MakineCeviri/Makine-Launcher/releases/latest", token)["tag_name"]
+    try:
+        tag = _get("https://api.github.com/repos/MakineCeviri/Makine-Launcher/releases/latest", token)["tag_name"]
+    except (OSError, KeyError, ValueError):
+        return None
     return tag.removeprefix("v").replace("-beta", " Beta")
 
 

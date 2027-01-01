@@ -6,7 +6,7 @@ Run: python profile/src/make_header.py [out_dir]  -> writes header.svg (default 
 import random
 import sys
 
-from catalog import manifest, tr_date
+from catalog import manifest, members, tr_date
 from common import BRAND, GOLD, MUTED, SRC, TEAL, TEXT, brand_gradient, card, logo_uri, text_width, wrap, write
 
 W, H = 1000, 420
@@ -26,7 +26,7 @@ def sky(seed=4):
     return blobs + stars
 
 
-def svg(m):
+def svg(m, people=None):
     count, soon, newest = m["count"], m["soon"], m["recent"][0]["name"]
     line1, line2 = "Türkçe yaması var mı?", f"Launcher'da {count} tanesi hazır."
     size = min(58, 58 * 920 / text_width(line2, 58, 800, -.032))
@@ -51,14 +51,15 @@ def svg(m):
   @keyframes up {{ from {{ transform: translateY({size * 1.25:.0f}px); }} to {{ transform: translateY(0); }} }}
   @keyframes fade {{ from {{ opacity: 0; transform: translateY(6px); }} to {{ opacity: 1; transform: translateY(0); }} }}
   @keyframes ping {{ from {{ transform: scale(.5); opacity: .9; }} to {{ transform: scale(1.9); opacity: 0; }} }}"""
+    corner = f"Discord'da {people} bin üye" if people else "makineceviri.org"
     date = f"Katalog · {tr_date(m['generated'])}"
     count_w = text_width(f"{count} Türkçe yama", 14, 500)
     body = f"""  {sky()}
   <g class="fade" style="animation-delay:.05s">
     <image href="{logo_uri()}" x="38" y="30" width="32" height="32"/>
     <text x="80" y="52" class="mark"><tspan font-weight="800">MAKİNE</tspan><tspan font-weight="400" fill="{MUTED}"> ÇEVİRİ</tspan></text>
-    <circle class="ping" cx="{W - 54 - text_width(date, 14, 500):.1f}" cy="47" r="6" fill="none" stroke="{TEAL}"/>
-    <circle cx="{W - 54 - text_width(date, 14, 500):.1f}" cy="47" r="3.5" fill="{TEAL}"/>
+    <circle class="ping" cx="{W - 60 - text_width(date, 14, 500):.1f}" cy="47" r="6" fill="none" stroke="{TEAL}"/>
+    <circle cx="{W - 60 - text_width(date, 14, 500):.1f}" cy="47" r="3.5" fill="{TEAL}"/>
     <text x="{W - 40}" y="52" text-anchor="end" class="meta">{date}</text>
   </g>
   <g clip-path="url(#l1)"><text x="37" y="{y1}" class="head up" style="animation-delay:.25s">{line1}</text></g>
@@ -69,12 +70,13 @@ def svg(m):
   <line x1="40" y1="352" x2="{W - 40}" y2="352" stroke="rgba(222,218,212,.12)"/>
   <g class="fade" style="animation-delay:.95s">
     <text x="40" y="386" class="meta"><tspan fill="{GOLD}">{count} Türkçe yama</tspan>  ·  {soon} oyun yakında  ·  son eklenen: <tspan fill="{TEXT}">{newest}</tspan></text>
-    <text x="{W - 40}" y="386" text-anchor="end" class="meta" fill="{TEXT}" style="fill:{TEXT}">makineceviri.org</text>
+    <text x="{W - 40}" y="386" text-anchor="end" class="meta" fill="{TEXT}" style="fill:{TEXT}">{corner}</text>
   </g>"""
     label = (f"Makine Çeviri. Türkçe yaması var mı? Launcher'da {count} tanesi hazır, {soon} oyun yakında; son eklenen {newest}. "
+             + (f"Discord'da {people} bin üye. " if people else "")
              + LEAD)
     return card(W, H, body, label=label, defs=defs, css=css, weights=[400, 500, 800])
 
 
 if __name__ == "__main__":
-    write(sys.argv[1] if len(sys.argv) > 1 else SRC.parent / "assets", "header.svg", svg(manifest()))
+    write(sys.argv[1] if len(sys.argv) > 1 else SRC.parent / "assets", "header.svg", svg(manifest(), members()))

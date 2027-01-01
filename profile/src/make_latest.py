@@ -28,7 +28,7 @@ def rows(recent):
                    + f'<circle cx="{WX + 34}" cy="{y - 5}" r="9" class="ring"/>'
                    f'<path d="M{WX + 29.5} {y - 5}l3 3l6 -6" class="tick" style="animation-delay:{d + .35:.2f}s"/>'
                    f'<text x="{WX + 58}" y="{y}" class="name">{name}</text>'
-                   + (f'<g transform="translate({WX + 70 + text_width(p["name"], 15, 500):.0f} {y})">{new}</g>' if i == 0 else "")
+                   + (f'<g transform="translate({WX + 80 + text_width(p["name"], 15, 500):.0f} {y})">{new}</g>' if i == 0 else "")
                    + f'<text x="{SIZE_X}" y="{y}" text-anchor="end" class="cell">{size(p["size"])}</text>'
                    f'<text x="{DATE_X}" y="{y}" text-anchor="end" class="cell">{tr_short(p["date"])}</text>'
                    f'<line x1="{WX + 20}" y1="{y + 12}" x2="{WX + WW - 20}" y2="{y + 12}" class="sep"/></g>')

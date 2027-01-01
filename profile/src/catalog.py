@@ -3,11 +3,12 @@ downloads, and the source the website counts from) and the GitHub API for the op
 import json
 import os
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 MANIFEST = "https://cdn.makineceviri.org/assets/index.json"
-REPOS = ["Makine-Launcher", "Makine-LauncherPlugin-Live", "Makine-LauncherPlugin-Hook", "Makine-LauncherPlugin-Template",
-         "Makine-LauncherPlugins"]
+REPOS = ["Makine-Launcher", "Makine-LauncherPlugin-Live", "Makine-LauncherPlugin-Template", "Makine-LauncherPlugins"]
+DISCORD = "https://discord.com/api/v10/invites/makine-ceviri-885595211806441482?with_counts=true"
+ISTANBUL = timezone(timedelta(hours=3))
 MONTHS = "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split()
 
 
@@ -37,8 +38,23 @@ def repos():
     return out
 
 
+def members():
+    """Discord members in whole thousands, as the website writes them (67 bin); None when Discord does not answer."""
+    try:
+        return _get(DISCORD)["approximate_member_count"] // 1000 or None
+    except (OSError, KeyError, ValueError):
+        return None
+
+
+def launcher_version():
+    """The newest public release of the Launcher, e.g. '0.3.0 Beta'."""
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    tag = _get("https://api.github.com/repos/MakineCeviri/Makine-Launcher/releases/latest", token)["tag_name"]
+    return tag.removeprefix("v").replace("-beta", " Beta")
+
+
 def tr_date(iso):
-    d = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    d = datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(ISTANBUL)  # the catalogue is often built after midnight
     return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
 
 

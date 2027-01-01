@@ -1,9 +1,13 @@
 """Builds the Makine Live panel: a game screen whose English subtitle is framed, read by a passing scan line and shown
-in Turkish above it, next to what the website's Live page says about it. The scene and its lines are our own.
+in Turkish above it, next to what the website's Live page says about it. The lines are our own.
 
 Run: python profile/src/make_live.py  -> writes profile/assets/live.svg
 """
+import base64
+import io
 import random
+
+from PIL import Image
 
 from common import BORDER_LIGHT, GOLD, MUTED, SRC, TEAL, TEXT, brand_gradient, card, text_width, wrap, write
 
@@ -13,36 +17,23 @@ EASE = "cubic-bezier(.16,1,.3,1)"
 CYCLE = 11.0  # seconds for the two lines
 LEAD = ("Türkçe yaması olmayan oyunlarda bile ekrandaki İngilizce altyazıyı okur, Türkçesini oyunun üstünde gösterir.")
 FACTS = ["Windows 10 ve 11", "PS5 ve Xbox için konsol modu", "Makine Launcher'ın içinde, ücretsiz"]
-LINES = [("The storm is close. We should leave now.", "Fırtına yaklaştı. Hemen yola çıkmalıyız."),
-         ("I left the key under the old bridge.", "Anahtarı eski köprünün altına bıraktım.")]
-
-
-def ridge(rng, base, height, step):
-    """One mountain ridge across the screen as a closed path."""
-    x, pts = SX - 20, []
-    while x < SX + SW + 40:
-        pts.append(f"{x:.0f} {base - rng.uniform(.15, 1) * height:.0f}")
-        x += rng.uniform(.6, 1.3) * step
-    return f"M{SX - 20} {SY + SH}L" + "L".join(pts) + f"L{SX + SW + 40} {SY + SH}z"
+LINES = [("Stay quiet. Someone is in the hall.", "Sessiz ol. Salonda biri var."),
+         ("Find the door before sunrise.", "Gün doğmadan kapıyı bul.")]
 
 
 def scene():
-    """Dusk over a mountain pass: two ridges, a keep with lit windows, drifting mist and rain."""
+    """A colonnade at night, from our own renders, with mist crossing the floor and dust in the air."""
+    im = Image.open(SRC / "live-scene.webp").convert("RGB")
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=84, progressive=True, optimize=True)
+    uri = base64.b64encode(buf.getvalue()).decode()
     rng = random.Random(12)
-    rain = "".join(f'<path class="rain" d="M{rng.uniform(SX, SX + SW + 60):.0f} {SY - 30}l-7 24" '
-                   f'style="animation-duration:{rng.uniform(.8, 1.5):.2f}s;animation-delay:-{rng.uniform(0, 1.5):.2f}s"/>' for _ in range(34))
-    kx, ky = SX + 348, SY + 150
-    keep = (f'<path d="M{kx} {ky + 90}v-62h-5v-12h6v5h6v-5h6v5h6v-5h6v12h-4v18h22v-52h-5v-13h7v6h7v-6h7v6h7v-6h7v13h-5v52h20v-10l11 -18 11 18v54z" fill="#0c0f16"/>'
-            + "".join(f'<rect class="window" x="{kx + dx}" y="{ky + dy}" width="4" height="7" fill="{GOLD}" style="animation-delay:-{i * 1.7}s"/>'
-                      for i, (dx, dy) in enumerate([(10, 40), (52, 2), (60, 24), (91, 44)])))
-    return f"""<rect x="{SX}" y="{SY}" width="{SW}" height="{SH}" fill="url(#dusk)"/>
-    <circle cx="{SX + 130}" cy="{SY + 72}" r="80" fill="url(#moon-glow)"/><circle cx="{SX + 130}" cy="{SY + 72}" r="17" fill="#f3e6cf"/>
-    <path d="{ridge(rng, SY + 190, 90, 62)}" fill="#2b3350"/>
-    <ellipse class="mist" cx="{SX + 200}" cy="{SY + 180}" rx="300" ry="30" fill="url(#mist)"/>
-    <path d="{ridge(rng, SY + 236, 62, 80)}" fill="#171c2c"/>
-    {keep}
-    <rect x="{SX}" y="{SY + 200}" width="{SW}" height="{SH - 200}" fill="url(#ground)"/>
-    {rain}"""
+    dust = "".join(f'<circle class="dust" cx="{rng.uniform(SX, SX + SW):.0f}" cy="{rng.uniform(SY + 40, SY + SH):.0f}" r="{rng.uniform(.7, 1.6):.1f}" '
+                   f'style="animation-duration:{rng.uniform(5, 11):.1f}s;animation-delay:-{rng.uniform(0, 11):.1f}s"/>' for _ in range(26))
+    return f"""<image class="kb" href="data:image/jpeg;base64,{uri}" x="{SX}" y="{SY}" width="{SW}" height="{SH}" preserveAspectRatio="xMidYMid slice"/>
+    <ellipse class="mist" cx="{SX + 220}" cy="{SY + 186}" rx="300" ry="34" fill="url(#mist)"/>
+    <rect x="{SX}" y="{SY + 150}" width="{SW}" height="{SH - 150}" fill="url(#ground)"/>
+    {dust}"""
 
 
 def line(i, en, tr):
@@ -74,17 +65,14 @@ def svg():
     lines, frames = zip(*(line(i, *pair) for i, pair in enumerate(LINES)))
     lead = wrap(LEAD, 372, 16)
     facts_y = 240 + len(lead) * 25
-    defs = brand_gradient("brand", 40, 620) + f"""<linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2140"/>
-    <stop offset=".5" stop-color="#5b4a6e"/><stop offset=".78" stop-color="#b3706a"/></linearGradient>
-  <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0d13" stop-opacity="0"/><stop offset=".6" stop-color="#0b0d13" stop-opacity=".92"/></linearGradient>
-  <radialGradient id="moon-glow"><stop offset="0" stop-color="#f3e6cf" stop-opacity=".5"/><stop offset="1" stop-color="#f3e6cf" stop-opacity="0"/></radialGradient>
+    defs = brand_gradient("brand", 40, 620) + f"""<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0d13" stop-opacity="0"/><stop offset=".6" stop-color="#0b0d13" stop-opacity=".92"/></linearGradient>
   <radialGradient id="mist"><stop offset="0" stop-color="#d9c7d6" stop-opacity=".34"/><stop offset="1" stop-color="#d9c7d6" stop-opacity="0"/></radialGradient>
   <clipPath id="screen"><rect x="{SX}" y="{SY}" width="{SW}" height="{SH}" rx="12"/></clipPath>"""
     css = f"""  .fade {{ animation: fade 1s {EASE} both; }}
   .cyc {{ animation-duration: {CYCLE}s; animation-iteration-count: infinite; animation-timing-function: ease-out; }}
   .mist {{ animation: drift 14s ease-in-out infinite alternate; }}
-  .rain {{ stroke: #cfd8ee; stroke-opacity: .28; stroke-width: 1; animation: rain linear infinite; }}
-  .window {{ animation: flicker 3.4s ease-in-out infinite alternate; }}
+  .kb {{ transform-origin: {SX + SW / 2}px {SY + SH / 2}px; animation: kb 30s ease-in-out infinite alternate; }}
+  .dust {{ fill: #dfe6ff; opacity: 0; animation: dust linear infinite; }}
   .ping {{ transform-box: fill-box; transform-origin: center; animation: ping 2.4s ease-out infinite; }}
   .name {{ font-size: 17px; font-weight: 700; }}
   .chip {{ fill: rgba(119,219,200,.12); stroke: rgba(119,219,200,.45); }}
@@ -99,8 +87,8 @@ def svg():
   .key {{ font-size: 12px; font-weight: 700; fill: {TEXT}; }}
   @keyframes fade {{ from {{ opacity: 0; transform: translateY(8px); }} to {{ opacity: 1; transform: translateY(0); }} }}
   @keyframes drift {{ from {{ transform: translateX(-60px); }} to {{ transform: translateX(90px); }} }}
-  @keyframes rain {{ to {{ transform: translate(-92px, {SH + 50}px); }} }}
-  @keyframes flicker {{ from {{ opacity: .55; }} to {{ opacity: 1; }} }}
+  @keyframes kb {{ from {{ transform: scale(1); }} to {{ transform: scale(1.07); }} }}
+  @keyframes dust {{ 0% {{ transform: translate(0px, 0px); opacity: 0; }} 30%, 70% {{ opacity: .55; }} 100% {{ transform: translate(18px, -46px); opacity: 0; }} }}
   @keyframes ping {{ from {{ transform: scale(.5); opacity: .9; }} to {{ transform: scale(1.9); opacity: 0; }} }}
   {chr(10).join(frames)}"""
     name_w = text_width("Makine Live", 17, 700)
